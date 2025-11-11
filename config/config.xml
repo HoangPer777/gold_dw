@@ -1,0 +1,37 @@
+<config>
+
+
+    <!-- Cấu hình Database -->
+    <database>
+
+        <control>
+            <host>manager-mysql-dw-do-user-28356507-0.i.db.ondigitalocean.com</host>
+            <port>25060</port>
+            <dbname>control</dbname>
+            <user>doadmin</user>
+            <password>AVNS_EPH_GFeYZscIlgAQ66u</password>
+        </control>
+        
+        <staging>
+            <host></host>
+            <port></port>
+            <dbname></dbname>
+            <user></user>
+            <password></password>
+        </staging>
+        <warehouse>
+            
+        </warehouse>
+    </database>
+
+    <!-- Cấu hình DataMart -->
+    <datamart>
+
+    </datamart>
+
+    <!-- Lưu trữ log -->
+    <logging>
+        <log_path></log_path>
+        <log_level></log_level>
+    </logging>
+</config>

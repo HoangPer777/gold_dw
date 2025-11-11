@@ -1,0 +1,16 @@
+# Web scraping dependencies
+selenium>=4.21,<5
+webdriver-manager>=4.0.0
+
+# Database connection
+mysql-connector-python>=8.0,<9
+
+
+# Cài đặt trên server Ubuntu
+#    sudo apt-get update
+#    sudo apt-get install -y chromium-browser chromium-chromedriver
+
+#    cd /opt/gold_dw
+#    python3 -m venv venv
+#    source venv/bin/activate
+#    pip install -r requirements.txt

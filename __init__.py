@@ -1,0 +1,2 @@
+# Gold Data Warehouse package
+
