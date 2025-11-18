@@ -7,7 +7,7 @@ CREATE PROCEDURE sp_load_staging(
     IN p_source_name VARCHAR(50),
     IN p_file_path VARCHAR(500),
     IN p_operator VARCHAR(50),
-    IN p_use_local BOOLEAN,     -- ✅ 1: LOCAL, 0: INFILE
+    IN p_use_local BOOLEAN,     -- Giữ nguyên để tương thích, nhưng không còn dùng
     OUT p_run_id VARCHAR(36)
 )
 BEGIN
@@ -47,33 +47,22 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid source_name';
     END IF;
 
+    -- Dọn bảng trước khi nạp
     SET @truncate_sql = CONCAT('TRUNCATE TABLE ', v_table_name);
     PREPARE stmt_trunc FROM @truncate_sql;
     EXECUTE stmt_trunc;
     DEALLOCATE PREPARE stmt_trunc;
 
-    -- ✅ Dynamic LOAD DATA, linh hoạt LOCAL hay không
-    IF p_use_local THEN
-        SET @v_sql = CONCAT(
-            'LOAD DATA LOCAL INFILE "', REPLACE(p_file_path, '\\', '/'), '" ',
-            'INTO TABLE ', v_table_name, ' ',
-            'FIELDS TERMINATED BY "," ENCLOSED BY "\\""', ' ',
-            'LINES TERMINATED BY "\\\\n" IGNORE 1 ROWS ',
-            '(id, source_name, source_url, location_raw, product_name_raw, ',
-            'buy_price_raw, sell_price_raw, unit_raw, updated_at_raw, scraped_at, run_id)'
-        );
-    ELSE
-        SET @v_sql = CONCAT(
-            'LOAD DATA INFILE "', REPLACE(p_file_path, '\\', '/'), '" ',
-            'INTO TABLE ', v_table_name, ' ',
-            'FIELDS TERMINATED BY "," ENCLOSED BY "\\""', ' ',
-            'LINES TERMINATED BY "\\\\n" IGNORE 1 ROWS ',
-            '(id, source_name, source_url, location_raw, product_name_raw, ',
-            'buy_price_raw, sell_price_raw, unit_raw, updated_at_raw, scraped_at, run_id)'
-        );
-    END IF;
+    -- Luôn dùng LOCAL INFILE để tương thích DigitalOcean
+    SET @v_sql = CONCAT(
+        'LOAD DATA LOCAL INFILE "', REPLACE(p_file_path, '\\', '/'), '" ',
+        'INTO TABLE ', v_table_name, ' ',
+        'FIELDS TERMINATED BY "," ENCLOSED BY "\\""', ' ',
+        'LINES TERMINATED BY "\\\\n" IGNORE 1 ROWS ',
+        '(id, source_name, source_url, location_raw, product_name_raw, ',
+        'buy_price_raw, sell_price_raw, unit_raw, updated_at_raw, scraped_at, run_id)'
+    );
 
-    -- ✅ Thử chạy và lưu lỗi nếu có
     BEGIN
         DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
         BEGIN
@@ -82,6 +71,12 @@ BEGIN
         PREPARE stmt FROM @v_sql;
         EXECUTE stmt;
         DEALLOCATE PREPARE stmt;
+
+        -- Debug nhẹ: in ra câu SQL và lỗi nếu có
+        SELECT 'LOAD_SQL' AS info_type, @v_sql AS executed_sql;
+        IF v_error_message <> '' THEN
+            SELECT 'ERROR_MSG' AS info_type, v_error_message AS err_text;
+        END IF;
     END;
 
     -- Đếm bản ghi

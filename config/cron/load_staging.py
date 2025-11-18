@@ -21,28 +21,36 @@ def run_staging_load(source_name):
         today_str = datetime.now().strftime("%d%m%Y")
 
         csv_local = os.path.join(BASE_DIR, "data", "raw", f"{source_name}_{today_str}_craw.csv")
-        csv_server = f"/opt/gold_dw/data/raw/{source_name}_{today_str}_craw.csv"
+        csv_server_opt = f"/opt/gold_dw/data/raw/{source_name}_{today_str}_craw.csv"
+        csv_server_hoang = f"/Hoang/gold_dw/data/raw/{source_name}_{today_str}_craw.csv"
 
         # Nếu chạy local (Windows) → dùng LOCAL
         if is_local_environment():
             csv_path = csv_local
             use_local = 1
         else:
-            csv_path = csv_server
+            # Ưu tiên /opt, fallback sang /Hoang nếu file không tồn tại
+            if os.path.exists(csv_server_opt):
+                csv_path = csv_server_opt
+            elif os.path.exists(csv_server_hoang):
+                csv_path = csv_server_hoang
+            else:
+                print(f"Không tìm thấy file CSV cho {source_name} trong /opt hoặc /Hoang")
+                return
             use_local = 0
 
         if not os.path.exists(csv_path) and use_local == 1:
-            print(f"❌ File không tồn tại: {csv_path}")
+            print(f"File không tồn tại: {csv_path}")
             return
 
         args = [source_name, csv_path, operator, use_local, None]
         result = cursor.callproc("sp_load_staging", args)
         run_id = result[4]
-        print(f"✅ Load {source_name} thành công | run_id = {run_id}")
+        print(f"Load {source_name} thành công | run_id = {run_id}")
         conn.commit()
 
     except Error as e:
-        print(f"❌ Lỗi khi load {source_name}: {e}")
+        print(f"Lỗi khi load {source_name}: {e}")
 
     finally:
         if cursor: cursor.close()
