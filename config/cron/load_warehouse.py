@@ -1,17 +1,32 @@
-"""
-Load Transformed Gold Data to Warehouse (Star Schema)
-=====================================================
+"""Load Transformed Gold Data to Warehouse (Star Schema)
 
 Purpose:
-- Đọc transformed data từ transform_gold_data.py
+- Đọc transformed data từ `jobs.transform_gold_data` (DataFrame)
 - Load vào star schema tables
 - Handling dimension keys & foreign keys
 
-Architecture:
-1. Load dimension tables (dim_source, dim_location, dim_product, dim_date)
-2. Load fact table (fact_gold_prices)
-3. Log transformation metrics
-import io
+This module previously attempted to use `logging` and `BASE_DIR` before
+they were defined. This file has been cleaned up to define imports and
+paths at the top, create the `logs` folder first, then configure logging.
+
+Author: Gold DW Team
+Date: 2025-11-17
+"""
+
+import os
+import sys
+import logging
+import uuid
+from datetime import datetime
+from typing import Dict
+
+import pandas as pd
+from mysql.connector import Error
+
+# Setup project base dir (three levels up because this file is in config/cron)
+# gold_dw/config/cron -> go up to gold_dw
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(BASE_DIR)
 
 # Ensure console uses UTF-8 on platforms that support reconfigure
 try:
@@ -22,10 +37,10 @@ try:
 except Exception:
     pass
 
-Author: Gold DW Team
-Date: 2025-11-17
-"""
+# Ensure logs folder exists before creating handlers
+os.makedirs(os.path.join(BASE_DIR, 'logs'), exist_ok=True)
 
+# Logging setup
 file_handler = logging.FileHandler(os.path.join(BASE_DIR, 'logs', 'load_warehouse.log'), encoding='utf-8')
 stream_handler = logging.StreamHandler()
 logging.basicConfig(
@@ -33,29 +48,9 @@ logging.basicConfig(
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[file_handler, stream_handler]
 )
-from mysql.connector import Error
-
-# Setup path
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.append(BASE_DIR)
-
-from sql.utils_mysql.connect_DBstaging import get_staging_connection
-
-# ==========================================
-# LOGGING SETUP
-# ==========================================
-
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler(os.path.join(BASE_DIR, 'logs', 'load_warehouse.log')),
-        logging.StreamHandler()
-    ]
-)
 logger = logging.getLogger(__name__)
 
-os.makedirs(os.path.join(BASE_DIR, 'logs'), exist_ok=True)
+from sql.utils_mysql.connect_DBstaging import get_staging_connection
 
 
 # ==========================================
@@ -427,6 +422,16 @@ def transform_and_load(date_str: str = None) -> bool:
             logger.error("Transform thất bại")
             return False
         
+        # Lưu transformed dataframe ra file để tiện kiểm tra (optional)
+        try:
+            output_path = os.path.join(BASE_DIR, 'data', 'transformed')
+            os.makedirs(output_path, exist_ok=True)
+            output_file = os.path.join(output_path, f"gold_prices_{date_str}_transformed.csv")
+            transformed_df.to_csv(output_file, index=False, encoding='utf-8-sig')
+            logger.info(f"Saved transformed data to: {output_file}")
+        except Exception as e:
+            logger.warning(f"Không thể lưu transformed CSV: {e}")
+
         # Load
         loader = WarehouseLoader(transformer.run_id)
         success = loader.load(transformed_df, transform_log)

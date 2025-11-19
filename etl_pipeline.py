@@ -22,7 +22,8 @@ import subprocess
 import uuid
 
 # Setup path
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# etl_pipeline.py is at project root; BASE_DIR should be the project folder
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(BASE_DIR)
 import io
 
@@ -53,6 +54,41 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 os.makedirs(os.path.join(BASE_DIR, 'logs'), exist_ok=True)
+
+
+# ==========================================
+# HELPER FUNCTIONS
+# ==========================================
+
+def find_latest_transformed_file(base_dir: str) -> str:
+    """
+    Tìm file transformed mới nhất trong data/transformed/
+    
+    Returns:
+        Path to the latest transformed file, or None if not found
+    """
+    transformed_dir = os.path.join(base_dir, 'data', 'transformed')
+    
+    if not os.path.exists(transformed_dir):
+        return None
+    
+    # Tìm tất cả file gold_prices_*_transformed.csv
+    transformed_files = [
+        f for f in os.listdir(transformed_dir)
+        if f.startswith('gold_prices_') and f.endswith('_transformed.csv')
+    ]
+    
+    if not transformed_files:
+        return None
+    
+    # Sắp xếp theo thời gian chỉnh sửa (mới nhất đầu tiên)
+    transformed_files.sort(
+        key=lambda f: os.path.getmtime(os.path.join(transformed_dir, f)),
+        reverse=True
+    )
+    
+    latest_file = os.path.join(transformed_dir, transformed_files[0])
+    return latest_file
 
 
 # ==========================================
@@ -149,6 +185,16 @@ class ETLPipeline:
             
             self.log_phase(self.PHASE_TRANSFORM, 'SUCCESS', details)
             
+            # Lưu transformed_df ra file (để debug / re-use khi chạy riêng)
+            try:
+                output_path = os.path.join(BASE_DIR, 'data', 'transformed')
+                os.makedirs(output_path, exist_ok=True)
+                output_file = os.path.join(output_path, f"gold_prices_{date_str}_transformed.csv")
+                transformed_df.to_csv(output_file, index=False, encoding='utf-8-sig')
+                logger.info(f"Saved transformed data to: {output_file}")
+            except Exception as e:
+                logger.warning(f"Không thể lưu file transformed: {e}")
+
             # Lưu transformed_df & transform_log để dùng cho phase load
             self._transformed_df = transformed_df
             self._transform_log = transform_log
@@ -171,8 +217,29 @@ class ETLPipeline:
         try:
             # Kiểm tra transformed data từ phase 2
             if not hasattr(self, '_transformed_df'):
-                logger.error("Không có transformed data từ phase 2")
-                return False
+                # Nếu pipeline được chạy riêng cho phase=load, cố gắng đọc file transformed mới nhất
+                latest_file = find_latest_transformed_file(BASE_DIR)
+                
+                if latest_file:
+                    try:
+                        import pandas as _pd
+                        self._transformed_df = _pd.read_csv(latest_file, encoding='utf-8-sig')
+                        # Reconstruct a minimal transform_log
+                        self._transform_log = {
+                            'run_id': self.run_id,
+                            'total_records': len(self._transformed_df),
+                            'total_transformed': len(self._transformed_df),
+                            'total_duplicates': 0,
+                            'total_validation_failed': 0,
+                            'status': 'UNKNOWN'
+                        }
+                        logger.info(f"Loaded transformed data from file: {latest_file}")
+                    except Exception as e:
+                        logger.error(f"Không thể đọc file transformed: {e}")
+                        return False
+                else:
+                    logger.error("Không có transformed data từ phase 2 và không tìm thấy file transformed nào")
+                    return False
             
             from config.cron.load_warehouse import WarehouseLoader
             
