@@ -119,7 +119,8 @@ def scrape_gold_table(path_source: str, path_des: str, source_name="SJC", run_id
 if __name__ == "__main__":
     path_source = "https://sjc.com.vn/gia-vang-online"
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    path_des = os.path.join(base_dir, "data", "craw")
+    # Default test path: data/raw so transformer picks it up
+    path_des = os.path.join(base_dir, "data", "raw")
     os.makedirs(path_des, exist_ok=True)
     count = scrape_gold_table(path_source, path_des, "SJC")
     print(f"Số bản ghi lấy được: {count}")

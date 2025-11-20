@@ -19,7 +19,7 @@ SOURCES = {
 def load_source(source_name, table_name):
     today_str = datetime.now().strftime("%d%m%Y")
     today = datetime.now().date()
-    file_path = f"/Hoang/gold_dw/data/raw/{source_name}_{today_str}_craw.csv"
+    file_path = f"/opt/gold_dw/data/raw/{source_name}_{today_str}_craw.csv"
 
     if not os.path.exists(file_path):
         print(f"Không tìm thấy file: {file_path}")
