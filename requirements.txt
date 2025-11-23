@@ -5,6 +5,10 @@ webdriver-manager>=4.0.0
 # Database connection
 mysql-connector-python>=8.0,<9
 
+# Web Dashboard
+streamlit>=1.35.0
+pandas>=2.0.0
+plotly>=5.22.0
 
 # Cài đặt trên server Ubuntu
 #    sudo apt-get update
@@ -14,3 +18,13 @@ mysql-connector-python>=8.0,<9
 #    python3 -m venv venv
 #    source venv/bin/activate
 #    pip install -r requirements.txt
+
+# Cài đặt trên server Windows
+#    cd /opt/gold_dw
+#    python -m venv venv
+#    venv\Scripts\activate
+#    pip install -r requirements.txt
+
+# Lệnh chạy Dashboard trên Server Linux (Headless):
+#    chmod +x run_dashboard.sh
+#    ./run_dashboard.sh
