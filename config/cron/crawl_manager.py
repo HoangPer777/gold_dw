@@ -64,10 +64,12 @@ def start_crawl(conn, source_id, source_name, source_url):
 
     # call sp_start_crawl with OUT param
     args = [source_id, operator, None]
+    # 5. Call sp_start_crawl store status RUNNING in db control.log
     result_args = cursor.callproc("sp_start_crawl", args)
     run_id = result_args[2]
 
     print(f"[START] {source_name} | run_id={run_id} | operator={operator}")
+    
 
     try:
         data_path = os.path.join(BASE_DIR, "data", "raw")
@@ -75,17 +77,21 @@ def start_crawl(conn, source_id, source_name, source_url):
 
         # Pass run_id into crawler and receive record_count
         if source_name.upper() == "PNJ":
+            # 6. call crawl_pnj.py, crawl_sjc.py to crawl data
             record_count = crawl_pnj(source_url, data_path, "PNJ", run_id=run_id)
         elif source_name.upper() == "SJC":
+            # 6. call crawl_pnj.py, crawl_sjc.py to crawl data
             record_count = crawl_sjc(source_url, data_path, "SJC", run_id=run_id)
         else:
             raise Exception(f"Không có crawler cho {source_name}")
 
+        # 9. record_count > 0 ?
+        # 10.1 Call sp_end_crawl store status SUCCESS in db control.log
         if isinstance(record_count, int) and record_count > 0:
             cursor.callproc("sp_end_crawl_success", [run_id, record_count])
             print(f"[SUCCESS] {source_name} | run_id={run_id} | record_count={record_count}")
         else:
-            # crawler có lỗi hoặc không lấy được bản ghi
+        # 10.2 Call sp_end_crawl store status FAILED in db control.log
             errmsg = "Crawler trả về 0 bản ghi hoặc lỗi"
             cursor.callproc("sp_end_crawl_fail", [run_id, errmsg, operator])
             print(f"[FAILED] {source_name} | run_id={run_id} | errmsg={errmsg}")
@@ -100,18 +106,22 @@ def start_crawl(conn, source_id, source_name, source_url):
 
 def main():
     print("=== BẮT ĐẦU CHẠY CRAWL MANAGER ===")
+    # 2. Connect to DB Control
     conn = get_db_connection()
 
     try:
+        # 3. Any active source in control.source?
         sources = get_active_sources(conn)
         if not sources:
             print("Không có nguồn dữ liệu active để crawl.")
             return
 
         for src in sources:
+            # 4. Start crawl for each source
             start_crawl(conn, src["source_id"], src["source_name"], src["source_url"])
 
     finally:
+        # 11. Commit and close DB connection
         try:
             if conn.is_connected():
                 conn.close()

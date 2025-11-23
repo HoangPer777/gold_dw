@@ -94,6 +94,7 @@ def scrape_gold_table(path_source: str, path_des: str, source_name="PNJ", run_id
         full_path = os.path.join(path_des, filename)
         os.makedirs(path_des, exist_ok=True)
 
+    # 7. Write CSV file SOURCE_ddmmyyyy_craw.csv
         with open(full_path, "w", newline="", encoding="utf-8-sig") as f:
             writer = csv.DictWriter(f, fieldnames=[
                 "id", "source_name", "source_url", "location_raw",
@@ -103,6 +104,7 @@ def scrape_gold_table(path_source: str, path_des: str, source_name="PNJ", run_id
             writer.writeheader()
             writer.writerows(data)
 
+        # 8. Return number of rows
         print(f"Đã lưu {len(data)} bản ghi vào file: {full_path}")
         return len(data)
 
