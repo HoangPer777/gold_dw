@@ -83,4 +83,15 @@ gold_dw/data/raw/
 # Local tooling
 pip-wheel-metadata/
 
+# Ignore DB connection scripts and certificate files (may contain credentials)
+**/connect_DBcontrol.py
+**/connect_DBstaging.py
+**/connect_Dbmart.py
+**/config.xml
+**/ca-certificate.crt
+
+# If you want, also consider ignoring local env and raw data containing PII
+# .env
+# data/raw/
+
 
