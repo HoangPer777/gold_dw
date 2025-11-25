@@ -86,12 +86,12 @@ def start_crawl(conn, source_id, source_name, source_url):
             raise Exception(f"Không có crawler cho {source_name}")
 
         # 9. record_count > 0 ?
-        # 10.1 Call sp_end_crawl store status SUCCESS in db control.log
+        # 9.1 Call sp_end_crawl store status SUCCESS in db control.log
         if isinstance(record_count, int) and record_count > 0:
             cursor.callproc("sp_end_crawl_success", [run_id, record_count])
             print(f"[SUCCESS] {source_name} | run_id={run_id} | record_count={record_count}")
         else:
-        # 10.2 Call sp_end_crawl store status FAILED in db control.log
+        # 9.2 Call sp_end_crawl store status FAILED in db control.log
             errmsg = "Crawler trả về 0 bản ghi hoặc lỗi"
             cursor.callproc("sp_end_crawl_fail", [run_id, errmsg, operator])
             print(f"[FAILED] {source_name} | run_id={run_id} | errmsg={errmsg}")
@@ -121,7 +121,7 @@ def main():
             start_crawl(conn, src["source_id"], src["source_name"], src["source_url"])
 
     finally:
-        # 11. Commit and close DB connection
+        # 10. Commit and close DB connection
         try:
             if conn.is_connected():
                 conn.close()
